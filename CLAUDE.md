@@ -33,8 +33,10 @@ Questions to answer in this fork:
 ## Where this runs
 
 - Machine **MARS2016** (Windows 10), Windows account **eudora-build**: a
-  standard user, not an administrator. Do not try to get admin rights; if
-  something needs them, stop and ask.
+  standard user, not an administrator. Do not try to get admin rights, and never start
+  anything that triggers a UAC prompt: it would ask for Tim's admin password
+  inside this account. If something needs admin rights, stop and ask; Tim
+  does it from the Tim account.
 - Tim reaches this machine over VNC. Long GUI runs (the test bench) need this
   session to be the active desktop.
 - The clone is at `C:\dev\Eudora7.2`. The path must not contain spaces, or the
