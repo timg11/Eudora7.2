@@ -65,8 +65,13 @@ Questions to answer in this fork:
 - `origin` is this fork. `upstream` is HansWurst81675/Eudora7.2 (fetch only).
 - Work on a branch per topic. **Never push to `main`.** Tim reviews and
   merges, from MARS.
-- Keep `main` in step with `upstream/main` (fetch, then fast-forward). Do not
-  add our own commits to `main` except this fork's setup files.
+- `main` carries one fork-only setup commit (this file, `FORK-NOTES.md`,
+  upstream's hooks removed). To update it: `git fetch upstream`, then
+  `git merge upstream/main`. Never rebase or reset `main` onto upstream, and
+  never use GitHub's "Sync fork → Discard commits": either would drop the
+  setup commit and bring upstream's hooks back. After any merge, check that
+  `.claude/settings.json` still doesn't exist. Do not add other commits of
+  our own to `main`.
 - Pull requests to upstream are opened by Tim, not from this machine.
 - Commit author is set to Tim's GitHub "noreply" address; do not change it.
 
