@@ -329,6 +329,99 @@ After run 4:
 - The bench added 2 rows to `tools/TESTLAEUFE.md`. Saved to
   `C:\dev\pst\TESTLAEUFE-diff-2027-01-01-run4.txt`, then restored with
   `git restore`. MIDL files untouched. Tree clean.
+
+#### Run 5: E-193 with the edited INI, screen observed: 5 of 5 passed
+
+- Go-ahead from Tim for one short E-193 run with the edited INI only. Tim
+  stayed connected and didn't touch anything.
+- The folders were **not** set up again: the setup from run 4 was reused, and
+  E193 and E193f still had run 4's INI edit (`AskedAboutJunk=6`,
+  `UseJunkMailbox=0`).
+- Pre-checks passed: tree clean, Eudora.exe SHA-256 unchanged, ports free, no
+  Eudora or perl running, `HKCU\Software\Qualcomm` absent.
+- Account in `E193` and `E193f` `Eudora.ini`: `PopServer=127.0.0.1`,
+  `POPPort=11110`, `SSLReceiveUse=0`, `LoginName=e125`,
+  `SMTPServer=127.0.0.1` (no SMTP port set; E-193 doesn't send). This
+  matches the POP test server that `messen-e193.ps1` / `messen-e193f.ps1`
+  start on 127.0.0.1:11110.
+- POP test server output: not kept.
+  - The scripts start `perl tools\anhang-pruefdaten.pl --pop --nur-eml --eml …`
+    with `Start-Process -WindowStyle Hidden` and no redirection, so its
+    console output is lost.
+  - The server has a `--protokoll <file>` option that logs each connection
+    and command, but the E-193 scripts don't pass it. Adding it would have
+    meant editing a tracked file, so instead port 11110 was watched from
+    outside every 250 ms.
+- Observers, both outside the repo in `C:\dev\pst`:
+  - `schau.ps1` every 2 s: full-screen PNG plus a listing of the visible
+    top-level windows of Eudora processes under `C:\dev` or
+    `C:\Temp\Eudora72-Pruefstand`, with dialog control texts. Read-only: no
+    clicks, keys or close messages.
+  - the port watcher;
+  - timestamps on the runner's output.
+  - Wrapper: `C:\dev\pst\lauf5.ps1`. Results in `C:\dev\pst\lauf5\`.
+    626 shots (115 MB) in `C:\dev\pst\shots\`, not committed.
+- Command: `tools\pruefstand-lauf.ps1 -Nur E-193 -Wurzel
+  C:\Temp\Eudora72-Pruefstand -OhneBuch`, no setup.
+
+Result:
+
+- `Ergebnis: 5 Faelle, 5 bestanden, 0 fehlgeschlagen`, 21 min 54 s (13:49:24
+  to 14:11:18), 2 Eudora starts. The first pass of E-193 on this machine.
+  - E193 (E-193p, E-193w): Eudora started 13:49:29; both ok at 13:53:46,
+    with `index-falsch=0/11 … mails=9 lebt=1` as expected.
+  - E193f (E-193fs, E-193f, E-193fd): started 13:53:50, all three ok at
+    14:11:18. The bench allows 1500 s here.
+- The run took about 22 minutes, not the approved 1 minute. In runs 2–4
+  these cases failed within seconds. When I noticed the overrun I asked Tim
+  whether to stop; the run finished before he answered.
+- POP server connections: one per folder. The watcher saw
+  `127.0.0.1:11110 Listen` from 13:49:27 (pid 615984) and a closed
+  connection (`TimeWait`, client port 35146) at 13:49:33. For E193f: Listen
+  from 13:53:49 (pid 177588), closed connection (client port 35245) at
+  13:53:55. The screenshot at 13:50:01 shows the 9 test mails in the In
+  mailbox (`9/3K/0K`).
+- Windows and dialogs seen (Eudora processes only):
+
+| Time | Case(s) running | Window | Text / buttons |
+|---|---|---|---|
+| 13:49:32–13:53:43 | E-193p, E-193w | main window `Eudora [Eudora 7.2.2.139+a247ad3b 2027-01-01 09:20 - E193]` | no dialog |
+| 13:53:53–14:11:12 | E-193fs, E-193f, E-193fd | main window `… - E193f]` | |
+| 13:54:08–14:11:12 | same | `#32770` `Find` (Edit → Find) | `Fi&nd what:` with `führung`, then `Kolibri`, then `Zebrafink`; `Match &whole word only`, `Match &case`, `&Find Next`, `Cancel` |
+| 14:01:53–14:10:49 | same | `#32770` `Eudora` message box, 412×242 | `"Zebrafink" not found.` (18 shots), `"führung" not found.` (2 shots); `&OK`. Closed by the bench |
+
+  Also present throughout: hidden helper windows (`Internet Explorer_Hidden`,
+  tooltips). **No junk dialog and no "tasks running" dialog appeared.** The
+  three E-193f cases run in one Eudora session, so shots can't be matched to
+  a single one of them.
+
+Observed, not explained:
+
+- Run 4 and run 5 used the same folders, the same INI edit and the same
+  runner command. Run 4 failed in 27 s with no POP connection and
+  `In.mbx` 0 bytes. Run 5 fetched the mail and passed.
+- Differences between the two runs:
+  - run 5 reused run 4's folders instead of a fresh setup; the measuring
+    scripts' prepare step clears the mailboxes, spool and `Filters.pce`
+    either way;
+  - in run 5 the observers were running.
+- Which of these (if any) matters isn't determined. So run 5 doesn't
+  confirm that the junk dialog caused the earlier failures.
+
+After run 5:
+
+- No Eudora, perl or runner process left; ports free; the lock and
+  saved-state files in `C:\Temp` absent.
+- Registry not fully restored again. `LaunchManager` still had
+  `PathCount`=3, `DLLPath`=`C:\Temp\Eudora72-Pruefstand\E193f\EuShlExt.dll`
+  and `Path#1`–`#3` (all into `E193f\Mailverzeichnis`), plus the empty keys
+  `Eudora\C:\Temp`. All path values pointed into the bench folder. Saved to
+  `C:\dev\pst\lauf5\qualcomm-nach-lauf5.txt`, then the whole
+  `HKCU\Software\Qualcomm` key was deleted. Absent again.
+- The bench added 2 rows to `tools/TESTLAEUFE.md`. Saved to
+  `C:\dev\pst\TESTLAEUFE-diff-2027-01-01-run5.txt`, then restored. MIDL files
+  untouched. Tree clean.
+- Nothing was fixed.
 - Admin rights / network (whole entry): this account used no admin rights.
   Network use was GitHub only: `git fetch`/`push`, the release lookups and
   the 7.2.2.138 ZIP download. The SDK fix needed admin rights; Tim did it.
