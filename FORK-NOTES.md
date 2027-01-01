@@ -74,7 +74,9 @@ vswhere; the test scripts should do the same. No upstream finding covers this
 (`befund-suchen.pl` on `RunTests.cmd`, `Tests.vcxproj`, `pruefe-testbau.pl`).
 Not fixed yet.
 
-### Test bench (D2): aborted during setup, no case ran
+### Test bench (D2)
+
+#### Run 1: aborted during setup, no case ran
 
 - Go-ahead from Tim for one run. Checked first: `Eudora71\Bin\Release\Eudora.exe`
   is the build above (same SHA-256). The 5 ports were free, no Eudora was
@@ -101,5 +103,89 @@ Not fixed yet.
   `C:\dev\pst` was created and is empty.
 - Network: GitHub API only (release lookup by the bench, and by me to list
   the release assets).
-- Admin rights / network (whole entry): this account used none. Network use was only
-  `git fetch`/`push` to GitHub. The SDK fix needed admin rights; Tim did it.
+
+#### Run 2: 111 cases, 91 passed, 20 failed, 3 skipped
+
+- Base: **`Eudora72-7.2.2.138-release.zip`** (upstream release v7.2.2.138,
+  9,182,735 bytes, SHA-256
+  `1683b5bca9be836f240dc19deafd359c903ca37afad52293a7037c477616d868`,
+  downloaded to `C:\dev\pst-base\`). Our own **7.2.2.139** build was copied
+  over it (Eudora shows `7.2.2.139+a247ad3b`, the build above, same SHA-256).
+- Pre-checks as in run 1, all passed. Tim disconnected VNC, then a 3-minute
+  wait.
+- Started 2027-01-01 11:25:41 with
+  `tools\pruefstand-starten.ps1 -Wurzel C:\dev\pst -Grundlage C:\dev\pst-base\Eudora72-7.2.2.138-release.zip -Ja`
+- Duration: 62 min 37 s (upstream's last full run: 91 min). 67 Eudora
+  starts, exit code 20.
+- `Ergebnis: 111 Faelle, 91 bestanden, 20 fehlgeschlagen`. Skipped 3
+  (E-166a, E-166b, E-222w: need MFC71.DLL/msvcp71.dll, no `-ZusatzDlls`, as
+  expected). No crash events (Application log, ID 1000) under `C:\dev\pst`.
+
+Failed cases. The bench keeps only the last lines of each measurement, so
+the reasons are what those lines show:
+
+| Case | What the bench saw |
+|---|---|
+| E-113p | expected log line `Datei=985x378 gemalt=718x276` missing (image not painted at the expected size) |
+| E-193p | search measured nothing: `index-falsch=0/0 … mails=` (expected 11 results, 9 mails) |
+| E-193w | no `E193 WEICHE` result line |
+| E-193fs, E-193f, E-193fd | no result line; Eudora closed after about 12 s of the 1500 s allowed |
+| E-169p, E-169b, E-169h | print preview: no result line |
+| E-169r, E-169s, E-242r | `E169 ABBRUCH`: the measuring script caught an exception (message not kept) |
+| E-242p | no header/footer line during the preview |
+| E-97, E-100 | Save As dialog: no result line |
+| E-13p | download progress not visible (`sichtbar=0 zwischenstaende=0`); Eudora didn't close and was killed after 30 s |
+| E-122p | `nachrichten=0 … lebt=0`: no messages, Eudora not alive when measured |
+| E-239p | `E239 URTEIL ungueltig` (invalid verdict); Eudora was killed after 30 s |
+| E-216p, E-216l | About dialog laid out as expected, but `lebt=0` at the end |
+
+Classification:
+
+- **Not a known bench issue.** `befund-suchen.pl` on each measuring script
+  (`messen-bild`, `-e193`, `-e193f`, `-e169`, `-e97`, `-e13`, `-e122`,
+  `-e239-exit-close`, `-about`) finds only the original bug each case guards
+  (E-116, E-193, E-169/E-240/E-242, E-97/E-100, E-13/E-243, E-122, E-239,
+  E-216). None describes a bench failure like this.
+- **All 20 were green upstream.** `Intern/pruefstand-buch.tsv` records them
+  on builds 7.2.2.136 and 7.2.2.138 in `C:\Temp`. Upstream has no recorded
+  bench run on 7.2.2.139, so a regression in .139 can't be ruled out yet.
+- **Most likely this machine (not proven).**
+  - Apart from E-113p (11:30), all failures fall in one block, 11:54 to
+    12:10.
+  - Everything after 12:10:49 passed, and so did the cases before 11:54.
+  - The failing cases are the visual and dialog ones: search window, print
+    preview, Save As dialog, progress display, About dialog.
+  - On this machine the display switches off after 25 min without input.
+  - The lock screen (LogonUI) was up after the run. When it came up isn't
+    readable without admin rights.
+  - A locked or dark desktop after the VNC disconnect would explain the
+    pattern.
+  - E-113p may be something else; the base being .138 is one possibility.
+- Suggested next check: rerun only the failing groups (`-Nur E-193`,
+  `E-169`, `E-242`, `E-97`, `E-100`, `E-13`, `E-122`, `E-239`, `E-216`,
+  `E-113`) with the display kept on and the session unlocked.
+
+After the run:
+
+- No Eudora, perl or test-server process left; ports free.
+- **Registry not fully restored.** Before the run `HKCU\Software\Qualcomm`
+  didn't exist. Afterwards `CommandLine` is gone, but these remain:
+  - a key per work folder under `HKCU\Software\Qualcomm\Eudora\C:\dev\pst\…`
+    (with `Mailverzeichnis`);
+  - `LaunchManager` with `PathCount`=135, 135 `Path#n` entries (all under
+    `C:\dev\pst`) and `DLLPath`=`C:\dev\pst\E118\EuShlExt.dll`.
+
+  `tools/pruefstand-sperre.ps1` removes per-folder keys only under
+  `…\Eudora\C:\Temp\` (hard-coded), so with `-Wurzel` elsewhere they stay.
+  Why `LaunchManager` wasn't recognised as the bench's own isn't determined.
+  Upstream issue, candidate for a PR. Left in place for Tim to decide.
+- `pruefstand-sperre.ps1` also keeps its lock and saved-state files in
+  `C:\Temp` (`Eudora72-Pruefstand.lock`, `.reg.xml`) whatever `-Wurzel` says.
+  Both were removed again after the run.
+- Working tree: the bench appended 67 rows to the tracked
+  `tools/TESTLAEUFE.md`. Saved to `C:\dev\pst\TESTLAEUFE-diff-2027-01-01.txt`,
+  then restored with `git restore`. MIDL files untouched. Tree clean.
+- Network: GitHub only (the 7.2.2.138 ZIP download and release lookups).
+- Admin rights / network (whole entry): this account used no admin rights.
+  Network use was GitHub only: `git fetch`/`push`, the release lookups and
+  the 7.2.2.138 ZIP download. The SDK fix needed admin rights; Tim did it.
