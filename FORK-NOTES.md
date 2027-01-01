@@ -149,21 +149,13 @@ Classification:
 - **All 20 were green upstream.** `Intern/pruefstand-buch.tsv` records them
   on builds 7.2.2.136 and 7.2.2.138 in `C:\Temp`. Upstream has no recorded
   bench run on 7.2.2.139, so a regression in .139 can't be ruled out yet.
-- **Most likely this machine (not proven).**
-  - Apart from E-113p (11:30), all failures fall in one block, 11:54 to
-    12:10.
-  - Everything after 12:10:49 passed, and so did the cases before 11:54.
-  - The failing cases are the visual and dialog ones: search window, print
-    preview, Save As dialog, progress display, About dialog.
-  - On this machine the display switches off after 25 min without input.
-  - The lock screen (LogonUI) was up after the run. When it came up isn't
-    readable without admin rights.
-  - A locked or dark desktop after the VNC disconnect would explain the
-    pattern.
-  - E-113p may be something else; the base being .138 is one possibility.
-- Suggested next check: rerun only the failing groups (`-Nur E-193`,
-  `E-169`, `E-242`, `E-97`, `E-100`, `E-13`, `E-122`, `E-239`, `E-216`,
-  `E-113`) with the display kept on and the session unlocked.
+- Timing: apart from E-113p (11:30), the failures fell in one block, 11:54
+  to 12:10. The failing cases are the visual and dialog ones (search window,
+  print preview, Save As dialog, progress display, About dialog).
+- *Withdrawn:* an earlier version of this entry suggested a locked or dark
+  screen as the cause. That's wrong. Tim saw the screen on and unlocked, with
+  Eudora running, at 12:00, in the middle of the failing block. Run 3 below
+  also reproduces the failures with the screen on.
 
 After the run:
 
@@ -175,10 +167,20 @@ After the run:
   - `LaunchManager` with `PathCount`=135, 135 `Path#n` entries (all under
     `C:\dev\pst`) and `DLLPath`=`C:\dev\pst\E118\EuShlExt.dll`.
 
-  `tools/pruefstand-sperre.ps1` removes per-folder keys only under
-  `…\Eudora\C:\Temp\` (hard-coded), so with `-Wurzel` elsewhere they stay.
-  Why `LaunchManager` wasn't recognised as the bench's own isn't determined.
-  Upstream issue, candidate for a PR. Left in place for Tim to decide.
+  These leftovers came from running with `-Wurzel` outside `<drive>:\Temp`.
+  Run 3, with the default folder under `C:\Temp`, removed nearly everything
+  (see below). In `tools/pruefstand-sperre.ps1`:
+  - The per-folder keys: `Reg-Unterschluessel` lists them only under the
+    hard-coded `…\Eudora\C:\Temp`, so keys for any other work folder stay.
+    This explains that part.
+  - `LaunchManager`: `Ist-Pruefstandswert` does **not** check for Temp paths
+    in the current code. Since 06.11.2026 it accepts a value if it points
+    into a folder carrying the marker `.eudora72-pruefstand` (checking up to
+    6 levels up) or into the scratchpad. Before that date it was "any path
+    under X:\Temp". The `C:\dev\pst` folders carried the marker, so why these
+    values weren't reset in run 2 is not explained by the code as read.
+  - Upstream issue, candidate for a PR. The whole key was deleted on Tim's
+    instruction before run 3 (all of it was bench leftovers).
 - `pruefstand-sperre.ps1` also keeps its lock and saved-state files in
   `C:\Temp` (`Eudora72-Pruefstand.lock`, `.reg.xml`) whatever `-Wurzel` says.
   Both were removed again after the run.
@@ -186,6 +188,80 @@ After the run:
   `tools/TESTLAEUFE.md`. Saved to `C:\dev\pst\TESTLAEUFE-diff-2027-01-01.txt`,
   then restored with `git restore`. MIDL files untouched. Tree clean.
 - Network: GitHub only (the 7.2.2.138 ZIP download and release lookups).
+
+#### Run 3: only the 10 failing groups, default work folder: 19 of 20 fail again
+
+- Go-ahead from Tim. Tim stayed connected over VNC and didn't touch
+  anything; the screen was on. No waiting period.
+- Before: `HKCU\Software\Qualcomm` deleted (`reg delete … /f`) and confirmed
+  gone. Pre-checks as before, all passed (tree clean, Eudora.exe and base ZIP
+  SHA-256 unchanged, ports free, no Eudora or perl running).
+- Command, once per group, one after another (`-Nur` takes one prefix;
+  `pruefstand-lauf.ps1` uses `StartsWith`):
+  `tools\pruefstand-starten.ps1 -Grundlage C:\dev\pst-base\Eudora72-7.2.2.138-release.zip -Nur <group> -Ja`.
+  Default work folder `C:\Temp\Eudora72-Pruefstand`, same base (7.2.2.138)
+  and own 7.2.2.139 build.
+- Each `-Nur` run still sets up all 50 folders, because the starter doesn't
+  pass `-Nur` to setup. So each group's folders are replaced by the next run.
+- 12:59:29 to 13:13:55, 14 min 26 s in all, including a 35 s pause after
+  group 4. My sequencing script wrongly took exit code 2 ("2 cases failed")
+  for a setup abort and stopped after E-242; the remaining 6 groups were
+  then run the same way.
+
+| Group | Run 3 | Run 2 |
+|---|---|---|
+| E-113 (3 cases) | E-113p FAIL (same log line missing); E-113b, E-113b2 ok | same |
+| E-193 (5) | all 5 FAIL, same as run 2 (E-193p again measured `0/0 … mails=`) | 5 FAIL |
+| E-169 (5) | all 5 FAIL (p/b/h no result line; r/s `E169 ABBRUCH`) | 5 FAIL |
+| E-242 (2) | both FAIL (p no line; r `E169 ABBRUCH`) | 2 FAIL |
+| E-97 (1) | FAIL, no result line | FAIL |
+| E-100 (1) | **ok** (`E100 ERGEBNIS dialog=1 lebt=1 ini=ok`) | FAIL |
+| E-13 (11) | E-13p FAIL (`sichtbar=0 zwischenstaende=0 vollstaendig=0`); the other 10 ok | E-13p FAIL; the 10 others ok |
+| E-122 (1) | FAIL, same values (`nachrichten=0 … lebt=0`) | FAIL |
+| E-239 (1) | FAIL, `E239 URTEIL ungueltig` | FAIL |
+| E-216 (2) | both FAIL: layout values all as expected, `lebt=0` | 2 FAIL |
+
+The `E-13` prefix also matches E-131a/b/c, E-133p/q/r, E-137a/b/c and
+E-139p. All passed in both runs.
+
+What was observed (no cause claimed):
+
+- The failures reproduce with the screen on and unlocked, in the default
+  `C:\Temp` folder. So neither the lock screen nor `-Wurzel C:\dev\pst`
+  explains them.
+- E-100 passed alone but failed in run 2, where it ran in the same folder
+  after E-97.
+- No Windows crash events (Application log 1000/1001/1002) during run 3.
+- For E-216, the last group, the folders were still there to inspect. No
+  exception log, and Eudora's own `eudora.log` ends with a normal shutdown
+  (`OnClose`, `ExitInstance`, `Logging shutdown`). In `messen-about.ps1`,
+  `lebt=0` means that after Close was clicked in the About dialog, Eudora's
+  process or main window was gone, or another window was open. Which of
+  these wasn't determined.
+- Evidence for the other groups is gone, because each `-Nur` run replaces
+  the folders. The bench keeps only the last lines of each measurement.
+- Machine differences seen, none linked to a failure: this machine runs
+  en-US (system locale en-US, ANSI 1252, OEM 437, US keyboard). Upstream's
+  green results come from a German setup. No German Windows UI strings were
+  found in the failing measuring scripts. A default printer is installed.
+- Still open: whether this is a 7.2.2.139 regression, the older .138 base,
+  or something else on this machine. A next step would be to run one
+  measuring script by hand and keep its full output (for example
+  `messen-e193.ps1`, which fails within seconds).
+
+After run 3:
+
+- No Eudora, perl or test-server process left; ports free; the lock and
+  saved-state files in `C:\Temp` are gone again.
+- `HKCU\Software\Qualcomm` is **not** back to absent. The per-folder keys
+  and the `LaunchManager` paths and `DLLPath` were removed. What's left is
+  empty keys (`Eudora`, `Eudora\C:`, `Eudora\C:\Temp`) and
+  `Eudora\LaunchManager` with only `PathCount`=0. Left in place for Tim.
+- Working tree: the bench appended 17 rows to `tools/TESTLAEUFE.md`. Saved
+  to `C:\dev\pst\TESTLAEUFE-diff-2027-01-01-run3.txt`, then restored with
+  `git restore`. MIDL files untouched. Tree clean.
+- The work folder `C:\Temp\Eudora72-Pruefstand` (the bench's own, marked
+  folders) is left in place.
 - Admin rights / network (whole entry): this account used no admin rights.
   Network use was GitHub only: `git fetch`/`push`, the release lookups and
   the 7.2.2.138 ZIP download. The SDK fix needed admin rights; Tim did it.
