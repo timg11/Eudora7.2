@@ -74,6 +74,32 @@ vswhere; the test scripts should do the same. No upstream finding covers this
 (`befund-suchen.pl` on `RunTests.cmd`, `Tests.vcxproj`, `pruefe-testbau.pl`).
 Not fixed yet.
 
-- Test bench: not run.
-- Admin rights / network: this account used none. Network use was only
+### Test bench (D2): aborted during setup, no case ran
+
+- Go-ahead from Tim for one run. Checked first: `Eudora71\Bin\Release\Eudora.exe`
+  is the build above (same SHA-256). The 5 ports were free, no Eudora was
+  running and `HKCU\Software\Qualcomm` didn't exist.
+- Started 2027-01-01 10:25:40 with
+  `powershell -NoProfile -ExecutionPolicy Bypass -File tools\pruefstand-starten.ps1 -Wurzel C:\dev\pst -Ja`
+  (own build is the default, no `-ZusatzDlls`)
+- Result: exit code 2 after 2 s, in setup:
+  `ABBRUCH: im Release v7.2.2.139 liegt kein Eudora72-*-release.zip`.
+  No Eudora was started. 0 cases ran, so there are no pass, fail or skip
+  counts.
+- Cause: `tools/pruefstand-einrichten.ps1` needs a base package. With no
+  `Releases\Eudora72-7.2.*-release.zip` in the clone, it downloads the latest
+  upstream release and takes only an asset named `Eudora72-*-release.zip`.
+  The latest release, v7.2.2.139 (2026-12-29), has only
+  `Eudora72-7.2.2.139_20261229c.zip`. v7.2.2.138, .136 and .133 still have a
+  `-release.zip`. This is an upstream problem, not this machine: since
+  v7.2.2.139 the bench doesn't start from a fresh clone or fork without
+  `-Grundlage`. No upstream finding covers it (`befund-suchen.pl` on
+  `pruefstand-einrichten.ps1`, `pruefstand-starten.ps1`: only E-151 and
+  E-244, both unrelated). Candidate for an upstream issue or PR.
+- Afterwards: no Eudora or test-server process left, ports free,
+  `HKCU\Software\Qualcomm` still absent, working tree clean.
+  `C:\dev\pst` was created and is empty.
+- Network: GitHub API only (release lookup by the bench, and by me to list
+  the release assets).
+- Admin rights / network (whole entry): this account used none. Network use was only
   `git fetch`/`push` to GitHub. The SDK fix needed admin rights; Tim did it.
