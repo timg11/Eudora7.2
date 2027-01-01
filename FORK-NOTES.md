@@ -262,6 +262,73 @@ After run 3:
   `git restore`. MIDL files untouched. Tree clean.
 - The work folder `C:\Temp\Eudora72-Pruefstand` (the bench's own, marked
   folders) is left in place.
+
+#### Run 4: junk dialog from system-wide MFC71/msvcp71
+
+Tim's diagnosis:
+
+- This machine has `MFC71.DLL` and `msvcp71.dll` (7.10.3077, 2003) in
+  `C:\Windows\SysWOW64`, so the junk plugins load in every bench folder.
+- Upstream's bench assumes these DLLs are absent unless `-ZusatzDlls` is
+  given (E-166, S-3c, comment in `tools/pruefstand-einrichten.ps1`).
+- During run 3 Tim saw the dialog IDD_USE_JUNK_MAILBOX ("Automatically put
+  junk mail in the Junk mailbox?") on screen, and a "tasks running, quit
+  anyway?" dialog (IDS_TASK_WARN_CLOSE).
+
+What I confirmed:
+
+- Both DLLs present: `C:\Windows\SysWOW64\MFC71.DLL` and `msvcp71.dll`, file
+  version 7.10.3077.0.
+- Every bench folder carries `SpamWatch.dll`, `SpamHeaders.dll`,
+  `SMIME.dll` and `EudoraUnicodeFix.dll` in its plugin folder.
+- The junk plugins load: `EABOUT\Mailverzeichnis\eudora.log` from run 3,
+  line 52: `Dialog: "At least one junk mail identification tool is
+  installed, and ready to filter junk."`, then line 54:
+  `Dialog: "Dismissed with 2"`. `EABOUT-lang-log` shows the same. The E193
+  folder of run 3 had already been replaced by later setups, so it had no
+  log.
+
+Test, changing one thing only:
+
+1. Set up all folders as usual: `tools\pruefstand-einrichten.ps1 -Wurzel
+   C:\Temp\Eudora72-Pruefstand -Erneuern -Grundlage
+   C:\dev\pst-base\Eudora72-7.2.2.138-release.zip`, own build, exit code 0.
+2. In `E193` and `E193f` only, in `Mailverzeichnis\Eudora.ini`, `[Settings]`:
+   `AskedAboutJunk=4` became `AskedAboutJunk=6`, and `UseJunkMailbox=0` was
+   added on the next line. The key was already present with value 4, not
+   absent.
+   - Byte-safe: CP1252, CRLF throughout (348 then 349 CRLF, 0 LF-only), the
+     one byte >127 unchanged, +18 bytes.
+   - The measuring scripts' prepare step rewrites only its own keys, so the
+     edit survived. Checked after the run.
+3. Ran the cases without setup: `tools\pruefstand-lauf.ps1 -Nur E-193
+   -Wurzel C:\Temp\Eudora72-Pruefstand -OhneBuch`, with a go-ahead sentence
+   naming today's date. The runner doesn't rebuild folders; it only deletes
+   each `eudora.log` first.
+
+Result:
+
+- E-193: 5 cases, **0 passed, 5 failed**. Same as runs 2 and 3, with the
+  same values (E-193p `index-falsch=0/0 … mails=`). 27 s, 2 Eudora starts.
+- The junk dialog no longer appears. Neither `eudora.log` (E193, E193f)
+  contains a `Dialog:` line.
+- No mail was fetched. `In.mbx` stayed at 0 bytes, and the log has no POP
+  connection. So E-193 fails before its search: the mail check either never
+  started or never reached the POP test server on 11110. Not determined.
+- Dialogs on screen: according to Eudora's logs, none was shown during this
+  run. I couldn't see the screen myself.
+- As agreed, I stopped after E-193; the other 9 groups were not run.
+- The E193 and E193f folders still have the edited INI.
+
+After run 4:
+
+- No Eudora, perl or test-server process left. Ports free. The lock and
+  saved-state files in `C:\Temp` are absent.
+- The empty leftover keys under `HKCU\Software\Qualcomm` (no value except
+  `LaunchManager\PathCount`=0) were deleted. The key is absent again.
+- The bench added 2 rows to `tools/TESTLAEUFE.md`. Saved to
+  `C:\dev\pst\TESTLAEUFE-diff-2027-01-01-run4.txt`, then restored with
+  `git restore`. MIDL files untouched. Tree clean.
 - Admin rights / network (whole entry): this account used no admin rights.
   Network use was GitHub only: `git fetch`/`push`, the release lookups and
   the 7.2.2.138 ZIP download. The SDK fix needed admin rights; Tim did it.
