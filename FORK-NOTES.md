@@ -430,7 +430,8 @@ the files after run 5 (all sections). Apart from my junk edit and
 housekeeping keys, the difference is the update nag:
 
 - `NGLast2` (`IDS_INI_NAG_LAST_2`, update nag, `CNagManager.cpp:63/65`)
-  is 30.10.2026 in the bench template. Every fresh setup copies it, so the
+  comes from the bench template: 30.10.2026 in E193/E193f, between
+  12.10. and 05.11.2026 across all folders. Every fresh setup copies it, so the
   nag is overdue (7-day schedule) on the first Eudora start in every fresh
   folder.
 - When due and `Offline` is not set, `CUpdateNagTask::ShouldNag` starts a
@@ -470,6 +471,111 @@ housekeeping keys, the difference is the update nag:
   not the return address. Here that is bench test data only.
 - I didn't foresee this; it was not my own network use, but it is outside
   the "GitHub and documentation" rule.
+
+#### Run 6: fresh setup with junk and update-nag INI lines: 31 of 32 passed
+
+Go-ahead from Tim: fresh setup, then three INI lines in the folders, then the
+failing groups; up to 30 min for E-193 and 60 min for the rest. Tim stayed
+connected and didn't touch anything.
+
+Setup, both parts:
+
+- `tools\pruefstand-einrichten.ps1 -Erneuern -Grundlage
+  C:\dev\pst-base\Eudora72-7.2.2.138-release.zip`. 50 folders created; the
+  same 3 cases as before not set up (E-166a/b, E-222w). Setup doesn't start
+  Eudora.
+- Then, before any Eudora start, in `[Settings]` of `Mailverzeichnis\Eudora.ini`:
+  `AskedAboutJunk=6`, `UseJunkMailbox=0`, `DontShowUpdates=1`. Same method as
+  the measuring scripts (replace the key, or insert it after `[Settings]`;
+  CP1252, CRLF). Script `C:\dev\pst\ini-drei.ps1`, outside the repo;
+  backups in `C:\dev\pst\lauf6\ini-backup-*`.
+  - Part a: E193 and E193f only. Part b: a second fresh setup, then all 50
+    folders.
+  - Checked byte for byte against the backups: only these keys changed
+    (+37 bytes, 2 CRLF lines). E166 and E222 already had `AskedAboutJunk=6`
+    and `UseJunkMailbox=0` in the template, so they only got `DontShowUpdates=1`.
+- Runner, once per group: `tools\pruefstand-lauf.ps1 -Nur <group> -Wurzel
+  C:\Temp\Eudora72-Pruefstand -OhneBuch`, through the wrapper
+  `C:\dev\pst\lauf6.ps1`. The wrapper also ran `schau.ps1` every 2 s, a
+  watcher on the 5 bench ports every 250 ms, and a hard deadline. It copied
+  each folder's `eudora.log` after each group. Output in `C:\dev\pst\lauf6\`;
+  540 screenshots in `C:\dev\pst\shots\`, not committed.
+
+Results:
+
+| Group | Run 6 | Run 3 |
+|---|---|---|
+| E-193 (5) | **all 5 ok**, 21 min 57 s (16:14–16:36) | 5 FAIL |
+| E-113 (3) | E-113p FAIL; E-113b, E-113b2 ok | same |
+| E-169 (5) | **all 5 ok** | 5 FAIL |
+| E-242 (2) | **both ok** | 2 FAIL |
+| E-97 (1) | **ok** | FAIL |
+| E-100 (1) | ok | ok |
+| E-13 (11) | **all 11 ok**, including E-13p | E-13p FAIL |
+| E-122 (1) | **ok** | FAIL |
+| E-239 (1) | **ok** (`E239 URTEIL gruen`) | FAIL |
+| E-216 (2) | **both ok** | 2 FAIL |
+
+- In all: 32 cases, 31 passed, 1 failed (E-113p). Part b took 14 min 31 s
+  (16:38:49–16:53:20); neither deadline was reached.
+- E-113p: the case expects the log line `Datei=985x378 gemalt=718x276`. The
+  log has `E-113 Deckel: seite=768 vorher=985x378 nachher=768x295` and
+  `E-112 Metadatei: angegeben=0x0 Datei=985x378 gemalt=768x295`. So the
+  banner was capped (the uncapped `gemalt=985x378` the case rejects didn't
+  occur), but to a text width of 768 instead of 718. Eudora's main window
+  was 1548x1018 on a 1920x1080 screen; the template was made on a
+  2054x1273 screen. Observed, not explained; nothing fixed.
+- No `updateurl.htm` in any folder after the run, and `NGLast2` unchanged
+  everywhere (template values): the update nag didn't run, so **no request
+  to `jump.eudora.com`** in run 6.
+- POP server (E-193): one connection at 16:14:31 (client port 41439). The
+  screenshot at 16:15:00 shows the 9 test mails in In (`9/3K/0K`).
+
+Windows and dialogs seen (Eudora processes only):
+
+- Part a, E193 (16:14–16:18): only the main window, no dialog. **The
+  screenshots stop at 16:18:44, so E193f (16:18–16:36) was not observed.**
+  My wrapper died when its write to its own log file clashed with my read
+  of that file; its observers died with it. The runner is a separate
+  process and finished normally. Fixed in the wrapper before part b, and in
+  part b I didn't read files while they were being written.
+- Part b: each dialog belongs to its case, and the bench answered each:
+  - E-113 (EBILD): "Note", spell check not available (SSCE missing), with
+    OK/Cancel/"Don't show this again". It appears again later in E-97 and
+    E-139.
+  - E-169/E-242: mail windows and three `Print Preview` windows.
+  - E-97: "Save changes to No Recipient, No Subject?" (Yes/No/Cancel).
+  - E-133: "Eudora 7.2" missing-folder question
+    (`…\E133-gibt-es-nicht`), the About box, then the New Account Wizard
+    (the folder has no account).
+  - E-239: "Enter Password" (user `e239`, server 127.0.0.1), then "No New
+    Mail".
+  - E-216: the About boxes for EABOUT and EABOUT-lang-log.
+- **No junk dialog, no "tasks running" dialog and no "Update Eudora" window
+  anywhere.**
+
+What this shows: with the update nag blocked (`DontShowUpdates=1`) and the
+junk intro answered (`AskedAboutJunk=6`), every case that failed in runs 2–4
+passes, except E-113p. Which of the two lines matters for which case was not
+separated: both were set together, as agreed.
+
+After run 6:
+
+- No Eudora, perl or runner process left; bench ports free; lock and
+  saved-state files in `C:\Temp` absent.
+- Registry: after part a, the same `LaunchManager` leftovers as after run 5
+  (`DLLPath` and `Path#1–3` into `E193f`). This time the runner said why:
+  `Registry: FREMD, nicht angefasst: HKCU:\Software\Qualcomm\Eudora\LaunchManager
+  (neu, mit fremden Werten)` ("foreign, not touched": the key is new and
+  holds values it didn't write). After part b: `LaunchManager` with only
+  `PathCount`=0, plus the empty keys `Eudora\C:\Temp`. Both times exported to
+  `C:\dev\pst\lauf6\qualcomm-nach-lauf6a.reg` / `-6b.reg`, then
+  `HKCU\Software\Qualcomm` deleted; absent again.
+- `tools/TESTLAEUFE.md`: 2 rows (a) and 15 rows (b) added by the bench,
+  saved to `C:\dev\pst\TESTLAEUFE-diff-2027-01-01-run6a.txt` / `-run6b.txt`,
+  then restored. Tree clean.
+- The bench folders still carry the three INI lines.
+- Nothing in the repo was changed except this file.
 
 - Admin rights / network (whole entry): this account used no admin rights.
   My own network use was GitHub only: `git fetch`/`push`, the release
