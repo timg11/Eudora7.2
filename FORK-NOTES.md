@@ -422,6 +422,57 @@ After run 5:
   `C:\dev\pst\TESTLAEUFE-diff-2027-01-01-run5.txt`, then restored. MIDL files
   untouched. Tree clean.
 - Nothing was fixed.
+
+#### The update nag: likely difference between run 4 and run 5, and traffic beyond GitHub
+
+Found by comparing E193/E193f `Eudora.ini` as set up before run 4 with
+the files after run 5 (all sections). Apart from my junk edit and
+housekeeping keys, the difference is the update nag:
+
+- `NGLast2` (`IDS_INI_NAG_LAST_2`, update nag, `CNagManager.cpp:63/65`)
+  is 30.10.2026 in the bench template. Every fresh setup copies it, so the
+  nag is overdue (7-day schedule) on the first Eudora start in every fresh
+  folder.
+- When due and `Offline` is not set, `CUpdateNagTask::ShouldNag` starts a
+  background thread that sends a plain-HTTP GET to `IDS_EUDORA_JUMP_URL`
+  = `http://jump.eudora.com/jump.cgi` (`CUpdateNagTask.cpp:495–520`,
+  `:85–107`) and saves the answer as `updateurl.htm` in the mail folder.
+  A non-empty file makes `CreateNagWindow` open an "Update Eudora" window
+  inside Eudora's main window. The page served today is titled "The
+  Eudora™ Email Client Source Code - CHM". Upstream knows the window:
+  **E-236** (open, proposal: switch the nag off or point it at the GitHub
+  releases page). Upstream doesn't note that the template date makes it
+  fire on every fresh setup.
+- Run 4: `updateurl.htm` (117,716 bytes) written in E193 at 13:42:23 and
+  in E193f at 13:42:35, `NGLast2` set to those times, new `NGUpdateCS`.
+  Run 5 started with `NGLast2` from run 4, so no download, no window, and
+  5 of 5 passed.
+- Not proven: that this window is what broke E-193 in runs 2–4 (no
+  screenshot exists from run 4), or that it caused the "tasks running"
+  dialog. In run 2 it also appeared in many folders whose cases passed, so
+  it doesn't break every case. Run 4's `eudora.log` is gone (run 5's
+  runner deletes it before starting).
+- Switch: `DontShowUpdates=1` (`IDS_INI_NO_UPDATE_NAG`) is the first check
+  in `ShouldNag`; it stops both the download and the window.
+
+**Network traffic beyond GitHub.** Eudora, started by the bench, contacted
+`jump.eudora.com` over plain HTTP from this machine:
+
+- Run 2 (folders under `C:\dev\pst`, still there): `updateurl.htm` in 44
+  of 50 folders, 11:26–12:27; 42 of about 117 KB, 2 empty (EABOUT,
+  EABOUT-lang-log).
+- Run 3: each group started from a fresh setup, so the same is expected;
+  the folders were replaced by run 4's setup, so this is inferred, not seen.
+- Run 4: E193 and E193f, as above.
+- Run 5: none.
+- The request's query (`ACTION_UPDATE`, `guiutils.h:258`) carries
+  platform, product, version, distributorID, mode, reg level and language,
+  not the return address. Here that is bench test data only.
+- I didn't foresee this; it was not my own network use, but it is outside
+  the "GitHub and documentation" rule.
+
 - Admin rights / network (whole entry): this account used no admin rights.
-  Network use was GitHub only: `git fetch`/`push`, the release lookups and
-  the 7.2.2.138 ZIP download. The SDK fix needed admin rights; Tim did it.
+  My own network use was GitHub only: `git fetch`/`push`, the release
+  lookups and the 7.2.2.138 ZIP download. Eudora itself, started by the
+  bench in runs 2–4, contacted `jump.eudora.com` (see the update nag
+  above). The SDK fix needed admin rights; Tim did it.
