@@ -406,13 +406,13 @@ BOOL CAboutDlg::OnInitDialog()
 		CString szIni(INIPath);
 		ConvertToLongPathName(szIni);
 		SetDlgItemText(IDC_ABOUT_INI_PATH,
-			CString("INI: ") + (szIni.IsEmpty() ? CString("(keine)") : szIni));
+			CString("INI: ") + (szIni.IsEmpty() ? CString("(none)") : szIni));
 
 		CString szDefault(DefaultINIPath);
 		if (!szDefault.IsEmpty())
 			ConvertToLongPathName(szDefault);
 		SetDlgItemText(IDC_ABOUT_DEFAULT_INI,
-			CString("Default INI: ") + (szDefault.IsEmpty() ? CString("(keine)") : szDefault));
+			CString("Default INI: ") + (szDefault.IsEmpty() ? CString("(none)") : szDefault));
 
 		// Der Protokollname steht in der INI; ohne DEBUG_MASK_MISC (32768)
 		// schreibt keine einzige E-nn-Marke, deshalb steht der Wert dabei.
@@ -422,12 +422,12 @@ BOOL CAboutDlg::OnInitDialog()
 					 (LPCTSTR) EudoraDir,
 					 (LPCTSTR) CString(GetIniString(IDS_INI_DEBUG_LOG_FILE_NAME)),
 					 lLevel,
-					 (lLevel & 32768) ? "" : ", keine E-nn-Marken");
+					 (lLevel & 32768) ? "" : ", no E-nn markers");
 		SetDlgItemText(IDC_ABOUT_LOG_PATH, szLog);
 
 		SetDlgItemText(IDC_ABOUT_MAILDIR_FROM,
 			CString("Mail folder from: ")
-			+ (MailDirHerkunft.IsEmpty() ? CString("(unbekannt)") : MailDirHerkunft));
+			+ (MailDirHerkunft.IsEmpty() ? CString("(unknown)") : MailDirHerkunft));
 	}
 
 	//

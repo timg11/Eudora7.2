@@ -4179,7 +4179,7 @@ BOOL CEudoraApp::StartEudoraWithDefaultLocation()
 {
     HKEY  hkResult;
 	DWORD dwType = REG_SZ;
-	LPCTSTR pHerkunft = "unbekannt";	// fuer den Ueber-Dialog, siehe unten
+	LPCTSTR pHerkunft = "unknown";	// fuer den Ueber-Dialog, siehe unten
 	CString szHerkunftGemerkt;		// PRUEFER-42 K2: Traeger, wenn pHerkunft aus
 								// mehreren Stuecken gebaut wird. Muss bis zum
 								// "MailDirHerkunft = pHerkunft" unten leben.
@@ -4294,8 +4294,8 @@ BOOL CEudoraApp::StartEudoraWithDefaultLocation()
 		// etwas Genaueres gesetzt wurde. Bei UseAppData=1 steht dort der
 		// Grund, warum wir ueberhaupt hier sind - und der Dialog behauptete
 		// danach, in der DEudora.ini habe nichts gestanden.
-		if (!_tcscmp(pHerkunft, "unbekannt"))
-			pHerkunft = "Application Data (nichts in Registry oder DEudora.ini)";
+		if (!_tcscmp(pHerkunft, "unknown"))
+			pHerkunft = "Application Data (nothing in the registry or DEudora.ini)";
 		HMODULE hShell32 = GetModuleHandle("Shell32.dll");
 
 		if (!hShell32)
@@ -4608,13 +4608,13 @@ BOOL CEudoraApp::StartEudoraWithDefaultLocation()
 					// PRUEFER-42 K2: auf diesem Weg hat niemand gefragt - das
 					// muss im Ueber-Dialog stehen, samt der Zeile, die man
 					// loeschen muss, um wieder gefragt zu werden.
-					szHerkunftGemerkt = "eigenes Verzeichnis (E-132: fremdes "
-						"Verzeichnis frueher mit \"Nein\" abgelehnt - Zeile "
-						"E132Abgelehnt in DEudora.ini loescht den Merker)";
+					szHerkunftGemerkt = "own folder (E-132: the other installation's "
+						"folder was declined earlier with \"No\" - deleting the "
+						"E132Abgelehnt line in DEudora.ini clears this)";
 					pHerkunft = szHerkunftGemerkt;
 				}
 				else
-					pHerkunft = "eigenes Verzeichnis, nach Rueckfrage gewaehlt (E-132)";
+					pHerkunft = "own folder, chosen after asking (E-132)";
 				// szEigenes, nicht buf: buf traegt seit der K2-Behebung die
 				// Klammern, und im Protokoll staende sonst ""C:..."".
 				szSpur.Format("E-132 Startverzeichnis: eigenes gewaehlt=\"%s\"",
@@ -4636,9 +4636,9 @@ BOOL CEudoraApp::StartEudoraWithDefaultLocation()
 				// genau fuer diese Frage gebaut (AboutDlg.cpp:395-402).
 				//
 				CString szVorher(pHerkunft);
-				szHerkunftGemerkt.Format("%s - E-132: fremdes Verzeichnis, "
-					"frueher mit \"Ja\" bestaetigt (Zeile E132Angenommen in "
-					"DEudora.ini loescht den Merker)", (LPCTSTR) szVorher);
+				szHerkunftGemerkt.Format("%s - E-132: the other installation's folder, "
+					"confirmed earlier with \"Yes\" (deleting the E132Angenommen line in "
+					"DEudora.ini clears this)", (LPCTSTR) szVorher);
 				pHerkunft = szHerkunftGemerkt;
 
 				E132SpurMerken("E-132 Startverzeichnis: fremdes uebernommen, gemerkte Antwort Ja");
@@ -4715,8 +4715,8 @@ BOOL CEudoraApp::StartEudoraWithDefaultLocation()
 						  (szGewaehlt == szNeben) ? "neben dem Programm" : "Ordnerauswahl");
 			E132SpurMerken(szSpur);
 
-			szHerkunftGemerkt.Format("E-133: gespeichertes Verzeichnis %s fehlte, "
-				"nach Rueckfrage gewaehlt", szVerzeichnis);
+			szHerkunftGemerkt.Format("E-133: the saved folder %s was missing, "
+				"chosen after asking", szVerzeichnis);
 			pHerkunft = szHerkunftGemerkt;
 		}
 	}
@@ -4748,7 +4748,7 @@ BOOL CEudoraApp::StartEudoraWithDefaultLocation()
 	// GetDirs das Programmverzeichnis genommen (fileutil.cpp:503) - und
 	// nicht Application Data, was hier sonst noch stuende.
 	if (!*buf)
-		pHerkunft = "Programmverzeichnis (Application Data war nicht erreichbar)";
+		pHerkunft = "program folder (Application Data was not reachable)";
 
 	// GetDirs hat eben "command line" eingetragen - der Pfad wird ihm ja wie
 	// eine Befehlszeile uebergeben. Hier steht die Wahrheit.

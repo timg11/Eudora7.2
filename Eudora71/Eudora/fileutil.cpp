@@ -543,7 +543,7 @@ BOOL GetDirs(char* CmdLine)
 		// Umgebungsvariable. CheckMailDirectory laeuft dabei nie, also blieb
 		// MailDirHerkunft leer und der Ueber-Dialog sagte "(unbekannt)",
 		// obwohl die Antwort feststeht.
-		MailDirHerkunft = "Programmverzeichnis (keine andere Angabe gefunden)";
+		MailDirHerkunft = "program folder (no other setting found)";
 	}
 
 	if (status)

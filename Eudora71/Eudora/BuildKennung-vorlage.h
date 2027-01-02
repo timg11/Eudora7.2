@@ -21,6 +21,6 @@
 
 #include <tchar.h>
 
-#define EUDORA_BAU_KENNUNG _T("unbekannt")
+#define EUDORA_BAU_KENNUNG _T("unknown")
 
 #endif // __BUILDKENNUNG_H__
