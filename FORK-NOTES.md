@@ -690,3 +690,58 @@ After run 7:
   lookups and the 7.2.2.138 ZIP download. Eudora itself, started by the
   bench in runs 2–4, contacted `jump.eudora.com` (see the update nag
   above). The SDK fix needed admin rights; Tim did it.
+
+#### Run 8: English UI check (2027-01-02): 5 of 5 pass
+
+Build `fix/english-ui` `154294e7`: the E1 Release build from that branch,
+`Eudora.exe` 7.2.2.139, SHA-256 `5B751293…D332`. Cases E-216p/l and
+E-133p/q/r only. Go-ahead from Tim for about 5 minutes of screen time.
+
+- Pre-checks passed: tree clean, base ZIP hash unchanged, ports free, no
+  Eudora or perl running, `HKCU\Software\Qualcomm` absent.
+- Setup was the same as run 7, but only for the three folders these cases
+  use (`EABOUT`, `EABOUT-lang-log`, `E133`), one `-Nur` call each:
+  `pruefstand-einrichten.ps1 -Erneuern -Grundlage …7.2.2.138-release.zip
+  -Bau Eudora71\Bin\Release -ZusatzDlls C:\Windows\SysWOW64`. All three
+  folders were created and hold the new `Eudora.exe`.
+- INI: `AskedAboutJunk=6`, `UseJunkMailbox=0`, `DontShowUpdates=1` in all
+  three folders, as in run 7 (`ini-drei.ps1`, backups in
+  `C:\dev\pst\lauf8\ini-backup`). In each file only those lines changed:
+  +2 lines, CRLF kept.
+- Runner: `pruefstand-lauf.ps1 -OhneBuch -Nur E-216`, then `-Nur E-133`.
+  Wrapper `C:\dev\pst\lauf8.ps1` is run 7's wrapper with a group loop and a
+  15-minute deadline. It reported 0 observer errors and no restarts, and
+  took 22 screenshots (not committed).
+
+Result (10:42:14–10:44:04):
+
+| Case | Result | Bench line |
+|---|---|---|
+| E-216p | ok | `ABOUT ERGEBNIS knoepfe=5 ueberlappt=0 github=1 herkunft-zeilen=2 log-zeilen=2 passt=1 rand=0 lebt=1` |
+| E-216l | ok | `ABOUT ERGEBNIS knoepfe=5 ueberlappt=0 github=1 herkunft-zeilen=2 log-zeilen=2 passt=1 rand=0 lebt=1` |
+| E-133p | ok | `E133 ERGEBNIS meldung=rueckfrage gestartet=1 registry-danach=` |
+| E-133r | ok | `E133 REGISTRY zeigt-hierher=1` |
+| E-133q | ok | `E-133 Registry berichtigt: Mailverzeichnis="C:\Temp\Eudora72-Pruefstand\E133\Mailverzeichnis\"` |
+
+- The E-216l "Log:" line still wraps to 2 lines (`log-zeilen=2`), although
+  the E1 change made it 2 characters shorter.
+- The window listing of E-216l's About box shows the new English text live:
+  - `Log: …\eudora.log  (LogLevel=25759, no E-nn markers)`;
+  - `Mail folder from: command line`.
+- The title bar read `Eudora 7.2.2.139+154294e7`.
+- Dialogs seen: the About boxes, the E-133 missing-folder question
+  "Eudora 7.2" (already English) and the "New Account Wizard". No junk
+  question, no "Update Eudora".
+
+After run 8:
+
+- No Eudora, perl or runner process left; bench ports free; no lock files.
+- Registry: the runner again reported `LaunchManager` as "FREMD, nicht
+  angefasst". It held `PathCount`=3, with `DLLPath` and all paths inside
+  `C:\Temp\Eudora72-Pruefstand\EABOUT-lang-log`. I exported it to
+  `C:\dev\pst\lauf8\qualcomm-nach-lauf8.reg`, then deleted
+  `HKCU\Software\Qualcomm`; it is absent again.
+- `tools/TESTLAEUFE.md`: the bench added 3 rows. I saved them to
+  `C:\dev\pst\TESTLAEUFE-diff-2027-01-02-run8.txt`, then restored the file.
+  The tree is clean.
+- No admin rights. Network: GitHub only (`git push`).
