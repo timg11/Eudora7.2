@@ -745,3 +745,97 @@ After run 8:
   `C:\dev\pst\TESTLAEUFE-diff-2027-01-02-run8.txt`, then restored the file.
   The tree is clean.
 - No admin rights. Network: GitHub only (`git push`).
+
+### Own test 0a: Gmail TLS/AUTH probe (2027-01-02): PASS on 587 and 465
+
+Build `main` `154294e7` (7.2.2.139), the same binaries as run 8. The goal
+was to see whether 7.2 gets through the TLS handshake with
+`smtp.gmail.com` and reaches the login step. Under 7.1 sending stalls at
+that point.
+
+Setup:
+
+- A new mail folder `t0a`, made from the bench template `EABOUT` with the
+  .138 ZIP and this build. No bench folder and no real mail folder was used.
+- The three INI lines as on the bench. `LogLevel=58623` (0xE4FF): the
+  default 0xE49F plus 0x20 and 0x40, so the log holds every byte sent and
+  received (`debug.h`).
+- One personality (Dominant): made-up address `tls-probe-0a@gmail.com`,
+  SMTP server `smtp.gmail.com`, no mail checking, `SmtpAuthAllowed=1`,
+  `SmtpAuthRequired=1`, `SavePassword=0`, `ImmediateSend=0`.
+  - Pass A: `SSLSendUse=3` (Required, STARTTLS) with `UseSubmissionPort=1`
+    (587).
+  - Pass B: `SSLSendUse=2` (Required, Alternate Port),
+    `SSLSMTPAlternatePort=465`.
+  - Values from `SSLSettings.h:30` (0 Never, 1 If available, 2 Alternate
+    port, 3 Required STARTTLS) and `SMTPSession.cpp:699–711`.
+- For a POP personality, the SMTP AUTH user name is `POPAccount` up to its
+  last `@` (`SMTPSession.cpp:1430`). So `POPAccount` was set to
+  `tls-probe-0a@gmail.com@pop.gmail.com`. Good to know for a real Gmail
+  setup.
+- The wrong password was entered in Eudora's "Enter Password" dialog, with
+  "Remember password" unchecked. Afterwards the INI still had
+  `SavePassword=0` and an empty `SavePasswordText`.
+- There was one login attempt per port.
+- Network: `smtp.gmail.com` on 587 and 465 only. The port watcher saw no
+  other connection from this Eudora.
+
+Results:
+
+| | Pass A: 587 STARTTLS | Pass B: 465 implicit TLS |
+|---|---|---|
+| Dialogue | 220 banner, EHLO (offers STARTTLS, no AUTH), `STARTTLS`, `220 2.0.0 Ready to start TLS`, handshake, EHLO again (now `AUTH LOGIN PLAIN XOAUTH2 …`), `AUTH LOGIN`, 334/334, `535-5.7.8 Username and Password not accepted`, QUIT | handshake first, then the 220 banner, EHLO (`AUTH LOGIN PLAIN XOAUTH2 …`), `AUTH LOGIN`, 334/334, `535-5.7.8 Username and Password not accepted`, QUIT |
+| TLS | TLSv1.3, TLS_AES_256_GCM_SHA384 (256 bits), "Succeeded" | TLSv1.3, TLS_AES_256_GCM_SHA384 (256 bits), "Succeeded" |
+| Certificate chain | GTS Root R1 → WR2 → smtp.gmail.com, all three "trusted, not expired" | the same |
+| Timing | password OK 12:45:46.8; connect, TLS, AUTH and 535 all at 12:45:46–47 (the log counts whole seconds) | password OK 12:51:32.4; TCP up 12:51:32.9, closed by 12:51:33.7 |
+| Result | **PASS** (535 after TLS) | **PASS** (535 after TLS) |
+
+- Eudora used `AUTH LOGIN`; Gmail also offers PLAIN and the OAuth methods.
+- Certificate check: the Certificate Information Manager shows the
+  server chain with icon 2 ("trusted, not expired"; `CertManagerDlg.h:28`,
+  `res/icons/certbits.bmp`). The root was trusted from the bundled
+  `rootcerts.p7b`: the log says it was loaded from the program folder.
+  There was no certificate warning.
+- "Last SSL Info" leaves "Key Exchange Algorithm", "Integrity Check
+  Algorithm" and "Notes" empty with OpenSSL 3.5 and TLS 1.3. Cosmetic.
+- The error is not a modal dialog. It goes to the **Task Errors** pane:
+  `<Dominant>, Connecting to the Mail Server..., AUTH LOGIN [12:45:47 PM]
+  There has been an error transferring your mail.  I said:  and then the
+  SMTP server (smtp.gmail.com) said:  535 5.7.8
+  https://support.google.com/mail/?p=BadCredentials …`. The "I said:" part
+  is empty. Pass B showed the same text at 12:51:32.
+- Nothing was sent: both messages stayed in Out with status Q. Eudora was
+  closed with "Just quit".
+- Pass B carried both messages (A was still queued). There was still only
+  one AUTH attempt.
+- The message body is empty: my input method (WM_CHAR) does not reach
+  Eudora's body editor. To, From and Subject were set.
+
+Side finding (not part of the test): **Eudora crashed twice when my script
+queued a message.**
+
+- Both times there was an access violation in `mfc140.dll` at the same
+  address, right after `WM_COMMAND 32802` (ID_MESSAGE_SENDIMMEDIATELY,
+  "Queue", since `ImmediateSend=0`). My script had posted it straight to
+  the compose window's MDI frame. The message was written to Out first,
+  but without the "queued" status.
+- The first time, the command was delivered inside the message loop of the
+  "Spell checking is not available" note (`CHeaderField::OnTimer` →
+  `CSpell::Check` → `NoteDialog`). The second time the note had already
+  been dismissed, so the note is not the cause.
+- I haven't checked whether a real mouse click on "Queue" crashes too. That
+  needs a screen run with real input. `befund-suchen` finds no upstream
+  finding for this.
+- Workaround used: set the status to Queued in the Out mailbox
+  (`ID_MESSAGE_STATUS_QUEUED`), then "Send Queued Messages".
+- Crash logs and dumps are kept in the test folder.
+
+Cleanup:
+
+- No Eudora or perl process is left.
+- `HKCU\Software\Qualcomm` (CommandLine\Current, LaunchManager): every
+  path was inside the test folder. I exported it, then deleted it.
+- The test folder, logs and screenshots are kept locally, not committed.
+- The repo tree is clean.
+- No admin rights. Network: GitHub, and `smtp.gmail.com` on 587 and 465
+  (two connections, one login attempt each).
