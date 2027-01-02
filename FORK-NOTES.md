@@ -577,6 +577,114 @@ After run 6:
 - The bench folders still carry the three INI lines.
 - Nothing in the repo was changed except this file.
 
+#### Run 7: full bench, all fixes: 114 cases, 113 passed, 1 failed (E-113p)
+
+Go-ahead from Tim for one full run of about 70 minutes. After my "ready,
+disconnect now" message I waited 3 minutes; Tim could disconnect VNC.
+
+Before the run:
+
+- Pre-checks passed:
+  - tree clean;
+  - `Eudora.exe` SHA-256 `74E219DD…7871` and base ZIP `1683B5BC…616D868`
+    unchanged;
+  - ports free, no Eudora or perl running;
+  - lock files absent, `HKCU\Software\Qualcomm` absent.
+- Setup: `tools\pruefstand-einrichten.ps1 -Erneuern -Grundlage
+  C:\dev\pst-base\Eudora72-7.2.2.138-release.zip -Bau
+  C:\dev\Eudora7.2\Eudora71\Bin\Release -ZusatzDlls C:\Windows\SysWOW64`.
+  - 50 folders created, **0 cases left unset** (runs 2–6: E-166a/b and
+    E-222w unset).
+  - `-ZusatzDlls` copies only `MFC71.DLL` and `msvcp71.dll` (7.10.3077.0),
+    and only into `E166` and `E222` (`pruefstand-einrichten.ps1:128–131,
+    184`).
+- INI lines, before any Eudora start, same method as run 6 (script
+  `C:\dev\pst\ini-drei.ps1`, backups in `C:\dev\pst\lauf7\ini-backup`):
+  - 48 folders: `AskedAboutJunk=6`, `UseJunkMailbox=0`,
+    `DontShowUpdates=1`.
+  - `E166` and `E222`: only `DontShowUpdates=1`; their junk keys were left
+    to the cases.
+    - E-166a/b (`messen-e166-konto.ps1`): `-Vorbereiten` removes
+      `AskedAboutJunk`/`UseJunkMailbox` so that the junk question comes.
+      E-166a expects `reihenfolge=junk-no,konto-ok`; E-166b expects
+      `AskedAboutJunk=6` afterwards.
+    - E-222p/w (`messen-e222.ps1`, S/MIME) doesn't touch the junk keys. The
+      template already has `AskedAboutJunk=6`, `UseJunkMailbox=0` there.
+  - My script first wrote two wrong lines (`D=o`, `1=`) into E166 and E222:
+    PowerShell unrolled the one-key list. I saw it in the script's own
+    output, restored both files from the backup taken just before
+    (hashes equal), fixed the script and redid the two folders.
+  - Then all 50 INIs were checked byte for byte against the fresh-setup
+    backups: only the intended lines changed, and no `D=`/`1=` line is left.
+- Runner: `tools\pruefstand-lauf.ps1 -Wurzel C:\Temp\Eudora72-Pruefstand
+  -OhneBuch`, no `-Nur`, no setup. Wrapper `C:\dev\pst\lauf7.ps1`:
+  - `schau.ps1` every 5 s, and the port watcher on the 5 bench ports every
+    250 ms;
+  - each observer catches and logs its own errors and writes a heartbeat;
+  - the main loop checks both observers every 10 s and logs and restarts a
+    dead or silent one;
+  - hard deadline 120 min.
+  - Result: **0 observer errors, no restarts**. 1001 screenshots in
+    `C:\dev\pst\shots\`, not committed. Output in `C:\dev\pst\lauf7\`.
+
+Result:
+
+- `Ergebnis: 114 Faelle, 113 bestanden, 1 fehlgeschlagen`, `Dauer: 85 min
+  07 s fuer 114 Faelle, 68 Eudora-Starts` (17:12:58–18:38:15). The deadline
+  wasn't reached.
+- The only failure is **E-113p**, for the same reason as in run 6: the log
+  has `gemalt=768x295` (banner capped to a text width of 768), and the case
+  expects `gemalt=718x276`.
+
+Compared with run 2:
+
+| | Run 2 | Run 7 |
+|---|---|---|
+| Cases | 111 (3 not set up: E-166a/b, E-222w) | 114 |
+| Passed | 91 | 113 |
+| Failed | 20 | 1 (E-113p) |
+| Duration | 62 min 37 s | 85 min 07 s (E-193f now measures for ~18 min instead of failing after 12 s) |
+
+- All 19 other failures of run 2 pass: E-193 ×5, E-169 ×5, E-242 ×2, E-97,
+  E-100, E-13p, E-122p, E-239p, E-216p/l.
+- The 3 cases that were never set up before pass too: E-166a, E-166b,
+  E-222w. E-222p also passed.
+
+Dialogs seen (from the window listings; all belong to cases, and the bench
+answered each):
+
+- **Junk question** ("Automatically put junk mail in the Junk mailbox?")
+  only once, 18:09:05–18:09:30, from `E166\Eudora.exe` during E-166a, which
+  answers "No" as intended.
+- Others:
+  - "Warning!": empty Trash (E119K), trash unread messages (E188);
+  - "New Mail!", "No New Mail", "Transfer to Out mailbox", "Send Queued
+    Messages", "Save As";
+  - "Find" and the "… not found." boxes (E-193f), "Print Preview"
+    (E-169/E-242);
+  - "New Account Wizard" and the missing-folder question "Eudora 7.2"
+    (E-133);
+  - the About boxes, and the spell-check "Note".
+- No "Update Eudora" window and no "tasks running" dialog. No
+  `updateurl.htm` in any folder and no `NGLast2` from today, so **no
+  request to `jump.eudora.com`** in run 7.
+
+After run 7:
+
+- No Eudora, perl or runner process left; bench ports free; lock and
+  saved-state files absent.
+- Registry: the runner again reported `LaunchManager` as "FREMD, nicht
+  angefasst". This time it held `PathCount`=147 (0x93), `DLLPath` into
+  `E118` and 148 path values, all inside `C:\Temp\Eudora72-Pruefstand\`,
+  plus the empty `Eudora\C:\Temp` keys. Exported to
+  `C:\dev\pst\lauf7\qualcomm-nach-lauf7.reg`, then `HKCU\Software\Qualcomm`
+  deleted; absent again.
+- `tools/TESTLAEUFE.md`: 68 rows added by the bench, saved to
+  `C:\dev\pst\TESTLAEUFE-diff-2027-01-01-run7.txt`, then restored. Tree
+  clean.
+- Nothing in the repo was changed except this file. The bench folders still
+  carry the INI lines and the two DLLs in E166/E222.
+
 - Admin rights / network (whole entry): this account used no admin rights.
   My own network use was GitHub only: `git fetch`/`push`, the release
   lookups and the 7.2.2.138 ZIP download. Eudora itself, started by the
